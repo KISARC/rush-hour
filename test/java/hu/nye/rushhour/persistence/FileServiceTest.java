@@ -41,6 +41,11 @@ class FileServiceTest {
     }
 
     @Test
+    void testLoadRandomBoard() {
+        assertNotNull(fileService.loadRandomBoard());
+    }
+
+    @Test
     void testLoadNonExistentFiles() {
         Board fallback = fileService.loadFromTextFile("non_existent_12345.txt");
         assertNotNull(fallback);

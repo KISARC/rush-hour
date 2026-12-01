@@ -11,6 +11,9 @@ public abstract class Vehicle {
     private final Orientation orientation;
 
     protected Vehicle(char id, Position position, int length, Orientation orientation) {
+        if (length < 2) {
+            throw new IllegalArgumentException("A jarmu hossza legalabb 2 kell legyen (nem lehet 1x1-es): " + length);
+        }
         this.id = id;
         this.position = position;
         this.length = length;

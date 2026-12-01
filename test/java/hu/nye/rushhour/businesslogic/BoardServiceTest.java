@@ -32,10 +32,20 @@ class BoardServiceTest {
 
     private BoardService boardService;
 
-    @Test
-    void testLoadRandomBoard() {
-        Board randomBoard = fileService.loadRandomBoard();
-        assertNotNull(randomBoard);
+    @BeforeEach
+    void setUp() {
+        Board board = new Board(
+                6, 12,
+                new Position(2, 11),
+                new Position(3, 0),
+                List.of(
+                        new HeroCar('A', new Position(2, 1), 2, Orientation.HORIZONTAL),
+                        new HeroCar('B', new Position(3, 9), 2, Orientation.HORIZONTAL),
+                        new ObstacleVehicle('D', new Position(1, 6), 3, Orientation.VERTICAL)
+                ),
+                true
+        );
+        boardService = new BoardService(board, mockRandom);
     }
 
     @Test
