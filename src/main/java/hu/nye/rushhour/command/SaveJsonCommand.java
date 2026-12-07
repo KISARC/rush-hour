@@ -19,7 +19,7 @@ public class SaveJsonCommand extends Command {
     @Override
     public void apply(GameState state, Matcher matcher) {
         String path = matcher.group(1).trim();
-        if (fileService.saveToJsonFile(state.getBoardService().getBoard(), path)) {
+        if (fileService.saveToJsonFile(state.getBoardService().getBoard(), state.getPlayerName(), path)) {
             System.out.println("Jatekallas sikeresen elmentve JSON fajlba: " + path);
         } else {
             System.out.println("Hiba a JSON mentesekor!");

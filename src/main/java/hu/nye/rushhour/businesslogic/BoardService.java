@@ -44,6 +44,47 @@ public class BoardService {
                 && p.getCol() >= 0 && p.getCol() < board.getCols();
     }
 
+
+    private boolean canOccupy(Vehicle vehicle, Position cell) {
+        return fits(cell) || isBeyondOwnExit(vehicle, cell);
+    }
+
+    private Position exitOf(Vehicle vehicle) {
+        if (vehicle.getId() == 'A') {
+            return board.getExitA();
+        }
+        if (vehicle.getId() == 'B') {
+            return board.getExitB();
+        }
+        return null;
+    }
+
+    private boolean isBeyondOwnExit(Vehicle vehicle, Position cell) {
+        Position exit = vehicle.isHero() ? exitOf(vehicle) : null;
+        if (exit == null) {
+            return false;
+        }
+        int reach = vehicle.getLength();
+        if (vehicle.getOrientation() == Orientation.HORIZONTAL) {
+            int col = cell.getCol();
+            return cell.getRow() == exit.getRow()
+                    && ((exit.getCol() == board.getCols() - 1
+                    && col >= board.getCols() && col < board.getCols() + reach)
+                    || (exit.getCol() == 0 && col < 0 && col >= -reach));
+        }
+        int row = cell.getRow();
+        return cell.getCol() == exit.getCol()
+                && ((exit.getRow() == board.getRows() - 1
+                && row >= board.getRows() && row < board.getRows() + reach)
+                || (exit.getRow() == 0 && row < 0 && row >= -reach));
+    }
+
+    private boolean hasLeftBoard(char heroId) {
+        return board.getVehicleById(heroId)
+                .map(v -> v.getOccupiedPositions().stream().noneMatch(this::fits))
+                .orElse(false);
+    }
+
     public boolean isEmptyExcluding(Position p, char excludedVehicleId) {
         for (Vehicle v : board.getVehicles()) {
             if (v.getId() != excludedVehicleId && v.getOccupiedPositions().contains(p)) {
@@ -70,7 +111,7 @@ public class BoardService {
             Position nextHead = new Position(vehicle.getPosition(), move.getDirection(), step);
             Vehicle simulated = vehicle.moveTo(nextHead);
             for (Position occupied : simulated.getOccupiedPositions()) {
-                if (!fits(occupied) || !isEmptyExcluding(occupied, vehicle.getId())) {
+                if (!canOccupy(vehicle, occupied) || !isEmptyExcluding(occupied, vehicle.getId())) {
                     return false;
                 }
             }
@@ -152,14 +193,14 @@ public class BoardService {
         }
     }
 
+
     public boolean winHuman() {
-        Optional<Vehicle> heroA = board.getVehicleById('A');
-        return heroA.map(v -> v.getOccupiedPositions().contains(board.getExitA())).orElse(false);
+        return hasLeftBoard('A');
     }
 
+
     public boolean winMachine() {
-        Optional<Vehicle> heroB = board.getVehicleById('B');
-        return heroB.map(v -> v.getOccupiedPositions().contains(board.getExitB())).orElse(false);
+        return hasLeftBoard('B');
     }
 
     public static Board getEmptyBoard(int rows, int cols) {

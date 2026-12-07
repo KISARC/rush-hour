@@ -10,6 +10,7 @@ import hu.nye.rushhour.model.HeroCar;
 import hu.nye.rushhour.model.ObstacleVehicle;
 import hu.nye.rushhour.model.Orientation;
 import hu.nye.rushhour.model.Position;
+import hu.nye.rushhour.model.SavedGame;
 import hu.nye.rushhour.model.Vehicle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,24 +46,30 @@ public class FileService {
         return loadInitialBoard(chosenFile);
     }
 
+
     public Board loadFromTextFile(String path) {
         File file = new File(path);
         if (!file.exists()) {
-            LOGGER.warn("Fajl nem talalhato: {}, indulas alapertelmezett palyarol.", path);
-            return BoardService.getStarterBoard();
+            LOGGER.warn("Fajl nem talalhato: {}", path);
+            return null;
         }
         try (BufferedReader reader = new BufferedReader(new FileReader(file, StandardCharsets.UTF_8))) {
             return parseReader(reader);
         } catch (Exception e) {
-            LOGGER.error("Hiba a szovegfajl beolvasasakor, alapertelmezett palya betoltese.", e);
-            return BoardService.getStarterBoard();
+            LOGGER.error("Hiba a szovegfajl beolvasasakor: {}", path, e);
+            return null;
         }
     }
 
     public Board loadInitialBoard(String resourceOrFilePath) {
         File external = new File(resourceOrFilePath);
         if (external.exists()) {
-            return loadFromTextFile(resourceOrFilePath);
+            Board fromFile = loadFromTextFile(resourceOrFilePath);
+            if (fromFile != null) {
+                return fromFile;
+            }
+            LOGGER.warn("A fajl nem olvashato, indulas alapertelmezett palyarol: {}", resourceOrFilePath);
+            return BoardService.getStarterBoard();
         }
         try (InputStream is = getClass().getClassLoader().getResourceAsStream(resourceOrFilePath)) {
             if (is != null) {
@@ -73,6 +80,7 @@ public class FileService {
         } catch (Exception e) {
             LOGGER.warn("Nem sikerult betolteni a classpath eroforrast: {}", resourceOrFilePath);
         }
+        LOGGER.warn("Nem talalhato a palya ({}), indulas alapertelmezett palyarol.", resourceOrFilePath);
         return BoardService.getStarterBoard();
     }
 
@@ -129,9 +137,10 @@ public class FileService {
         }
     }
 
-    public boolean saveToJsonFile(Board board, String path) {
+    public boolean saveToJsonFile(Board board, String playerName, String path) {
         try {
             ObjectNode root = objectMapper.createObjectNode();
+            root.put("playerName", playerName);
             root.put("rows", board.getRows());
             root.put("cols", board.getCols());
             root.put("exitARow", board.getExitA().getRow());
@@ -158,9 +167,16 @@ public class FileService {
         }
     }
 
-    public Board loadFromJsonFile(String path) {
+
+    public SavedGame loadFromJsonFile(String path) {
+        File file = new File(path);
+        if (!file.exists()) {
+            LOGGER.warn("A JSON fajl nem talalhato: {}", path);
+            return null;
+        }
         try {
-            JsonNode root = objectMapper.readTree(new File(path));
+            JsonNode root = objectMapper.readTree(file);
+            String playerName = root.hasNonNull("playerName") ? root.get("playerName").asText() : null;
             int rows = root.get("rows").asInt();
             int cols = root.get("cols").asInt();
             Position exitA = new Position(root.get("exitARow").asInt(), root.get("exitACol").asInt());
@@ -181,9 +197,9 @@ public class FileService {
                     vehicles.add(new ObstacleVehicle(id, new Position(r, c), len, orientation));
                 }
             }
-            return new Board(rows, cols, exitA, exitB, vehicles, humanOnMove);
+            return new SavedGame(new Board(rows, cols, exitA, exitB, vehicles, humanOnMove), playerName);
         } catch (Exception e) {
-            LOGGER.error("Hiba a JSON betoltesekor", e);
+            LOGGER.error("Hibas JSON fajl: {} ({})", path, e.getMessage());
             return null;
         }
     }

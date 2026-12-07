@@ -11,7 +11,7 @@ public class CommandRegistry {
     public CommandRegistry(FileService fileService, HighScoreRepository highScoreRepository) {
         this.commands = List.of(
                 new SetPlayerNameCommand(),
-                new StartGameCommand(),
+                new StartGameCommand(fileService),
                 new MoveCommand(),
                 new SaveTextCommand(fileService),
                 new LoadTextCommand(fileService),

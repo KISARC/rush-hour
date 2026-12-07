@@ -73,4 +73,14 @@ public final class Board {
     public int hashCode() {
         return Objects.hash(rows, cols, exitA, exitB, vehicles, humanOnMove);
     }
+
+    @Override
+    public String toString() {
+        return "Board{rows=" + rows
+                + ", cols=" + cols
+                + ", exitA=" + exitA
+                + ", exitB=" + exitB
+                + ", humanOnMove=" + humanOnMove
+                + ", vehicles=" + vehicles + "}";
+    }
 }

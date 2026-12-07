@@ -3,10 +3,12 @@ package hu.nye.rushhour;
 import hu.nye.rushhour.businesslogic.BoardService;
 import hu.nye.rushhour.command.Command;
 import hu.nye.rushhour.command.CommandRegistry;
+import hu.nye.rushhour.command.MoveCommand;
 import hu.nye.rushhour.model.GamePhase;
 import hu.nye.rushhour.model.GameState;
 import hu.nye.rushhour.persistence.HighScoreRepository;
 
+import java.io.InputStream;
 import java.util.Scanner;
 import java.util.regex.Matcher;
 
@@ -14,12 +16,19 @@ public class GameEngine implements Runnable {
     private final GameState state;
     private final CommandRegistry commandRegistry;
     private final HighScoreRepository highScoreRepository;
+    private final InputStream input;
 
     public GameEngine(GameState state, CommandRegistry commandRegistry,
                       HighScoreRepository highScoreRepository) {
+        this(state, commandRegistry, highScoreRepository, System.in);
+    }
+
+    public GameEngine(GameState state, CommandRegistry commandRegistry,
+                      HighScoreRepository highScoreRepository, InputStream input) {
         this.state = state;
         this.commandRegistry = commandRegistry;
         this.highScoreRepository = highScoreRepository;
+        this.input = input;
     }
 
     public void start() {
@@ -28,7 +37,7 @@ public class GameEngine implements Runnable {
 
     @Override
     public void run() {
-        try (Scanner scanner = new Scanner(System.in)) {
+        try (Scanner scanner = new Scanner(input)) {
             System.out.println("=== RUSH HOUR NxM PARANCSSOROS JATEK ===");
             while (!state.isExitRequested()) {
                 System.out.println("\nAktualis fazis: [" + state.getPhase() + "] | Jatekos: " + state.getPlayerName());
@@ -68,19 +77,27 @@ public class GameEngine implements Runnable {
 
                 matchedCommand.apply(state, matchedMatcher);
 
-                if (state.getPhase() == GamePhase.PLAYING) {
-                    BoardService bs = state.getBoardService();
-                    if (bs.winHuman()) {
-                        System.out.println("\n*** GRATULALOK, " + state.getPlayerName() + "! NYERTEL! ***");
-                        highScoreRepository.recordWin(state.getPlayerName());
-                        state.setPhase(GamePhase.GAME_ENDED);
-                    } else if (bs.winMachine()) {
-                        System.out.println("\n*** A GEPI JATEKOS (AI) NYERT! ***");
-                        highScoreRepository.recordWin("AI_Bot");
-                        state.setPhase(GamePhase.GAME_ENDED);
-                    }
+
+                if (matchedCommand instanceof MoveCommand) {
+                    checkGameEnd();
                 }
             }
+        }
+    }
+
+    private void checkGameEnd() {
+        if (state.getPhase() != GamePhase.PLAYING) {
+            return;
+        }
+        BoardService bs = state.getBoardService();
+        if (bs.winHuman()) {
+            System.out.println("\n*** GRATULALOK, " + state.getPlayerName() + "! NYERTEL! ***");
+            highScoreRepository.recordWin(state.getPlayerName());
+            state.setPhase(GamePhase.GAME_ENDED);
+        } else if (bs.winMachine()) {
+            System.out.println("\n*** A GEPI JATEKOS (AI) NYERT! ***");
+            highScoreRepository.recordWin("AI_Bot");
+            state.setPhase(GamePhase.GAME_ENDED);
         }
     }
 }

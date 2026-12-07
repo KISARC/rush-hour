@@ -77,4 +77,12 @@ public abstract class Vehicle {
     public int hashCode() {
         return Objects.hash(id, position, length, orientation);
     }
+
+    @Override
+    public String toString() {
+        return getClass().getSimpleName() + "{id=" + id
+                + ", position=" + position
+                + ", length=" + length
+                + ", orientation=" + orientation + "}";
+    }
 }
